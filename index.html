@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask First, a Claude Code plugin</title>
+<meta name="description" content="Ask First is a free, open source Claude Code plugin. It holds a named list of risky commands and tools (pushes, publishes, deploys, sends, payments, recursive deletes) until you type yes with a code. It catches plain mistakes. It is not a security boundary.">
+<meta name="color-scheme" content="light dark">
+<style>
+:root{
+  --paper:#F2F4F7;
+  --paper-2:#E6EAF0;
+  --ink:#121B2E;
+  --ink-2:#3E4A5E;
+  --rule:#C9D0DB;
+  --accent:#2A3FC4;
+  --accent-ink:#FFFFFF;
+  --term:#101A30;
+  --term-2:#18243F;
+  --term-ink:#D9E0EC;
+  --term-dim:#9AA7BE;
+  --term-rule:#2A3A5C;
+  --stamp:#F4D35E;
+  --stamp-ink:#1A1300;
+  --ok:#7BD9A6;
+  --stop:#FF9C9C;
+  --focus:#2A3FC4;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0D1424;
+    --paper-2:#141D31;
+    --ink:#E4E9F2;
+    --ink-2:#AEB8CA;
+    --rule:#2A3652;
+    --accent:#9AABFF;
+    --accent-ink:#0D1424;
+    --term:#16213B;
+    --term-2:#1D2A48;
+    --term-rule:#33456B;
+    --focus:#C3CDFF;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0D1424; --paper-2:#141D31; --ink:#E4E9F2; --ink-2:#AEB8CA; --rule:#2A3652;
+  --accent:#9AABFF; --accent-ink:#0D1424; --term:#16213B; --term-2:#1D2A48; --term-rule:#33456B; --focus:#C3CDFF;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1.0625rem/1.6 var(--sans);}
+a{color:var(--accent);text-underline-offset:.18em}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:4px}
+code,kbd,pre{font-family:var(--mono);font-size:.92em}
+p code, li code{background:var(--paper-2);padding:.08em .35em;border-radius:4px;overflow-wrap:anywhere}
+.skip{position:absolute;left:-999px;top:0;background:var(--ink);color:var(--paper);padding:.5rem 1rem;z-index:5}
+.skip:focus{left:1rem;top:1rem}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+@media (min-width:720px){.wrap{padding:0 32px}}
+
+/* Masthead */
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:20px 0}
+.mark{display:flex;align-items:center;gap:.6rem;font-weight:700;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
+.mark svg{flex:none}
+.top nav a{color:var(--ink-2);text-decoration:none;font-size:.95rem}
+.top nav a:hover{color:var(--ink);text-decoration:underline}
+
+/* Hero */
+.hero{display:grid;gap:32px;padding:24px 0 72px;align-items:start}
+@media (min-width:980px){.hero{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;padding:48px 0 96px}}
+h1{font-size:clamp(2.1rem,5.2vw,3.6rem);line-height:1.04;letter-spacing:-.03em;font-weight:800;margin:0 0 20px;max-width:15ch}
+.lede{font-size:1.15rem;color:var(--ink-2);max-width:40ch;margin:0 0 28px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:.6rem 1.1rem;border-radius:8px;font:600 1rem/1.2 var(--sans);text-decoration:none;cursor:pointer;border:2px solid var(--accent)}
+.btn-solid{background:var(--accent);color:var(--accent-ink)}
+.btn-line{background:transparent;color:var(--accent)}
+.btn:hover{filter:brightness(1.08)}
+
+/* Terminal demo */
+.term{background:var(--term);color:var(--term-ink);border-radius:14px;border:1px solid var(--term-rule);overflow:hidden;font:400 .9rem/1.6 var(--mono)}
+.term-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:var(--term-2);border-bottom:1px solid var(--term-rule);font-family:var(--sans);font-size:.85rem;color:var(--term-dim)}
+.term-bar .dots{display:flex;gap:6px}
+.term-bar .dots i{width:10px;height:10px;border-radius:50%;background:var(--term-rule);display:block}
+.replay{font:600 .85rem/1 var(--sans);color:var(--term-ink);background:transparent;border:1px solid var(--term-rule);border-radius:6px;padding:.45rem .7rem;cursor:pointer;min-height:32px}
+.replay:hover{border-color:var(--term-dim)}
+.replay:focus-visible{outline-color:var(--stamp)}
+.replay[hidden]{display:none}
+.term ol{list-style:none;margin:0;padding:8px 0}
+.step{display:grid;grid-template-columns:88px minmax(0,1fr);gap:0 14px;padding:10px 16px}
+.step + .step{border-top:1px dashed var(--term-rule)}
+.who{font:600 .78rem/1.9 var(--sans);color:var(--term-dim);text-align:right;padding-top:1px}
+.who.you{color:var(--stamp)}
+.say{min-width:0}
+.say pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+.prompt{color:var(--term-dim)}
+.hl-stop{color:var(--stop)}
+.hl-ok{color:var(--ok)}
+.dim{color:var(--term-dim)}
+.code{background:var(--stamp);color:var(--stamp-ink);padding:.05em .35em;border-radius:4px;font-weight:700;letter-spacing:.08em}
+.typed{color:#fff}
+.note code{background:var(--term-2);color:var(--term-ink);padding:.05em .3em;border-radius:4px}
+.note{font-family:var(--sans);font-size:.92rem;color:var(--term-dim);margin:0}
+.caret{display:inline-block;width:.55em;height:1.1em;vertical-align:-.18em;background:var(--stamp);margin-left:2px;opacity:0}
+.step-you .say{border-left:3px solid var(--stamp);padding-left:10px}
+@media (max-width:520px){
+  .step{grid-template-columns:1fr;padding:10px 14px}
+  .who{text-align:left}
+  .term{font-size:.84rem}
+}
+.term-foot{padding:10px 16px 14px;border-top:1px solid var(--term-rule);font:400 .85rem/1.5 var(--sans);color:var(--term-dim)}
+
+/* JS on: animate steps without changing layout (opacity only) */
+.js .anim .step{opacity:.0;transition:opacity .45s ease}
+.js .anim .step.on{opacity:1}
+.js .anim .caret.blink{opacity:1;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion: reduce){
+  .js .anim .step{opacity:1;transition:none}
+  .js .anim .caret{display:none}
+}
+
+/* Sections */
+section{padding:64px 0;border-top:1px solid var(--rule)}
+h2{font-size:clamp(1.5rem,3vw,2rem);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px;font-weight:750}
+h3{font-size:1.05rem;margin:0 0 8px;letter-spacing:-.005em}
+.intro{color:var(--ink-2);max-width:62ch;margin:0 0 32px}
+.split{display:grid;gap:32px}
+@media (min-width:860px){.split{grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:56px}}
+.split > header .intro{margin-bottom:0}
+
+/* Install */
+.cmd{position:relative;background:var(--term);color:var(--term-ink);border-radius:10px;border:1px solid var(--term-rule);padding:16px 16px 16px 16px}
+.cmd pre{margin:0;padding-right:84px;white-space:pre-wrap;overflow-wrap:anywhere;font:400 .95rem/1.75 var(--mono)}
+.cmd .prompt{user-select:none}
+.copy{position:absolute;top:10px;right:10px;font:600 .85rem/1 var(--sans);background:var(--term-2);color:var(--term-ink);border:1px solid var(--term-rule);border-radius:6px;padding:.5rem .7rem;min-height:34px;min-width:66px;cursor:pointer}
+.copy:hover{border-color:var(--term-dim)}
+.copy:focus-visible{outline-color:var(--stamp)}
+.small{font-size:.95rem;color:var(--ink-2);max-width:64ch}
+
+/* Guarded list */
+.groups{display:grid;gap:0;border-top:2px solid var(--ink)}
+.group{display:grid;gap:6px 24px;padding:16px 0;border-bottom:1px solid var(--rule)}
+@media (min-width:640px){.group{grid-template-columns:200px minmax(0,1fr)}}
+.group h3{margin:2px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.chips li{font:400 .9rem/1.4 var(--mono);background:var(--paper-2);border:1px solid var(--rule);border-radius:6px;padding:.25rem .55rem;overflow-wrap:anywhere}
+.group p{margin:8px 0 0;color:var(--ink-2);font-size:.95rem;grid-column:1/-1}
+@media (min-width:640px){.group p{grid-column:2}}
+.after{margin-top:24px}
+
+/* Differences */
+.diffs{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.diffs li{padding:18px 0;border-bottom:1px solid var(--rule);display:grid;gap:4px}
+.diffs li:first-child{border-top:2px solid var(--ink)}
+.diffs p{margin:0;color:var(--ink-2)}
+
+/* Tested */
+.ledger{display:grid;gap:16px}
+@media (min-width:760px){.ledger{grid-template-columns:1fr 1fr}}
+.col{border:1px solid var(--rule);border-radius:10px;padding:20px;background:var(--paper)}
+.col.not{background:var(--paper-2)}
+.col h3{display:flex;align-items:center;gap:.5rem}
+.col ul{margin:8px 0 0;padding-left:1.1rem}
+.col li{margin:6px 0}
+.col li::marker{color:var(--ink-2)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.dot.yes{background:#1F8A55}
+.dot.no{background:transparent;border:2px solid var(--ink-2)}
+
+/* Guide */
+.guide{max-width:62ch}
+.guide p{margin:0 0 20px}
+
+/* Footer */
+footer{border-top:1px solid var(--rule);padding:40px 0 56px;color:var(--ink-2);font-size:.95rem}
+footer p{margin:0 0 8px;max-width:70ch}
+.foot-links{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:16px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="#main" aria-label="Ask First, top of page">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+        <rect x="1.5" y="5.5" width="25" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <rect x="6" y="11" width="16" height="6" rx="1.5" fill="#F4D35E"/>
+      </svg>
+      Ask First
+    </a>
+    <nav aria-label="Page">
+      <a data-repo-link href="https://github.com/danielczirjak/ask-first">Source on GitHub</a>
+    </nav>
+  </header>
+</div>
+
+<main id="main">
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <h1>The agent asks, and waits for your typed yes.</h1>
+        <p class="lede">Ask First is a free, open source Claude Code plugin. It holds a named list of risky commands and tools (pushes, publishes, deploys, sends, payments, recursive deletes) until you type yes with a six letter code, and that yes works once, for that exact call. It catches plain mistakes. It is not a security boundary.</p>
+        <div class="hero-actions">
+          <a class="btn btn-solid" href="#install">Install</a>
+          <a class="btn btn-line" href="#guarded">See what it guards</a>
+        </div>
+      </div>
+
+      <figure class="term anim" id="demo" aria-labelledby="demo-cap" style="margin:0">
+        <div class="term-bar">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span id="demo-cap">A push, start to finish (illustration)</span>
+          <button class="replay" type="button" hidden>Replay</button>
+        </div>
+        <ol>
+          <li class="step">
+            <span class="who">agent</span>
+            <div class="say"><pre><span class="prompt">$ </span>git push origin main</pre></div>
+          </li>
+          <li class="step">
+            <span class="who">Ask First</span>
+            <div class="say"><pre><span class="hl-stop">Ask First: this action needs the owner's yes before it runs (rule: git-push).</span>
+
+Command:
+  git push origin main
+Folder: /Users/you/project
+Code: <span class="code">EKLTPK</span>
+Expires: 2026-11-28 22:46 local time (+0100), in about 60 minutes
+To approve, the owner types only this, as the whole message: yes, code EKLTPK</pre></div>
+          </li>
+          <li class="step step-you">
+            <span class="who you">you</span>
+            <div class="say"><pre><span class="typed" data-type="yes, code EKLTPK">yes, code EKLTPK</span><span class="caret" aria-hidden="true"></span></pre></div>
+          </li>
+          <li class="step">
+            <span class="who">agent</span>
+            <div class="say"><pre><span class="prompt">$ </span>git push origin main
+<span class="hl-ok">The same push runs, once.</span></pre></div>
+          </li>
+          <li class="step">
+            <span class="who">after that</span>
+            <div class="say"><p class="note">A third try, or any change (another branch, <code>--force</code>, another folder), gets a new code and has to ask again.</p></div>
+          </li>
+        </ol>
+        <figcaption class="term-foot">The block above is the message from the 60 second example in the project README. The agent shows it to you when the hook stops the call.</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <section id="install" aria-labelledby="install-h">
+    <div class="wrap split">
+      <header>
+        <h2 id="install-h">Install</h2>
+        <p class="intro">Two commands in your terminal.</p>
+      </header>
+      <div>
+        <div class="cmd">
+          <pre id="install-cmds"><span class="prompt" aria-hidden="true">$ </span>claude plugin marketplace add <span data-repo>danielczirjak/ask-first</span>
+<span class="prompt" aria-hidden="true">$ </span>claude plugin install ask-first@ask-first</pre>
+          <button class="copy" type="button" data-copy="install-cmds" hidden>Copy</button>
+        </div>
+        <p class="small">Then start a new Claude Code session and run <code>/ask-first:status</code> to confirm it is active.</p>
+        <p class="small">It needs <code>python3</code> on your PATH. If <code>python3</code> is missing or the hook cannot start, Claude Code runs the calls unguarded, so check the status once after install. It is written for Python 3.9 or later, and the tests pass on 3.9 and 3.15. It uses the standard library only and makes no network calls.</p>
+        <p class="small">To remove it: <code>claude plugin uninstall ask-first@ask-first</code>, then <code>claude plugin marketplace remove ask-first</code>. Then delete <code>~/.claude/ask-first/</code> (or your <code>$ASK_FIRST_HOME</code> folder) by hand: it holds your rules, the ledger, any waiting or approved actions, and <code>used/</code>, the record of used approvals. Uninstall can leave a copy of the plugin in <code>~/.claude/plugins/cache/ask-first/</code>; delete that folder too.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="guarded" aria-labelledby="guarded-h">
+    <div class="wrap">
+      <h2 id="guarded-h">What is guarded by default</h2>
+      <p class="intro">Shell commands are caught also when they are split over lines with a trailing backslash, when they sit inside <code>&amp;&amp;</code>, <code>;</code>, <code>|</code>, <code>$(...)</code>, backticks, <code>&lt;(...)</code>, <code>sh -c '...'</code>, <code>eval</code>, <code>find -exec</code> or <code>xargs</code>, inside <code>if</code>, <code>for</code>, <code>while</code>, <code>until</code> or <code>{ ... }</code> blocks, after <code>!</code> or a redirection such as <code>&gt;log</code>, or after <code>sudo</code>, <code>env</code>, <code>VAR=value</code>, <code>command</code>, <code>nohup</code>, <code>timeout</code> or <code>npx</code>. Heredoc text is not read as commands, except <code>$(...)</code> inside an unquoted heredoc. The same rules apply to the Monitor and PowerShell tools (PowerShell support is partial) and to MCP shell tools, such as names ending in bash, shell, exec, terminal, run_command or start_process.</p>
+
+      <div class="groups">
+        <div class="group">
+          <h3>Git and GitHub</h3>
+          <ul class="chips">
+            <li>git push, also with git options</li>
+            <li>git -C dir push</li>
+            <li>gh pr merge</li>
+            <li>gh release create</li>
+            <li>gh repo delete</li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3>Package publishing</h3>
+          <ul class="chips">
+            <li>npm publish</li>
+            <li>pnpm publish</li>
+            <li>yarn publish</li>
+            <li>bun publish</li>
+            <li>twine upload</li>
+            <li>cargo publish</li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3>Deploys</h3>
+          <ul class="chips">
+            <li>wrangler deploy</li>
+            <li>wrangler pages deploy</li>
+            <li>vercel --prod</li>
+            <li>netlify deploy --prod</li>
+            <li>docker push</li>
+            <li>docker buildx build --push</li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3>Infrastructure</h3>
+          <ul class="chips">
+            <li>terraform apply</li>
+            <li>terraform destroy</li>
+            <li>kubectl delete</li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3>Deleting</h3>
+          <ul class="chips">
+            <li>rm -r, -R, -rf, -fr, --recursive</li>
+            <li>git clean -f</li>
+            <li>git reset --hard</li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3>Mail</h3>
+          <ul class="chips">
+            <li>sendmail</li>
+            <li>mail -s</li>
+            <li>mailx -s</li>
+            <li>osascript with "send" in it</li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3>MCP tools, by verb</h3>
+          <ul class="chips">
+            <li>send</li><li>reply</li><li>forward</li><li>post</li><li>publish</li><li>tweet</li>
+            <li>push</li><li>deploy</li><li>upload</li><li>comment</li><li>invite</li><li>share</li>
+            <li>pay</li><li>payment</li><li>payout</li><li>invoice</li><li>checkout</li><li>confirm</li><li>finalize</li>
+            <li>transfer</li><li>purchase</li><li>buy</li><li>book</li><li>charge</li><li>refund</li>
+            <li>delete</li><li>trash</li><li>remove</li><li>archive</li><li>drop</li><li>cancel</li>
+            <li>submit</li><li>respond</li><li>merge</li><li>execute</li>
+          </ul>
+          <p>Matched as a whole word in the tool name, so <code>mcp__gmail__send_message</code> is guarded and <code>mcp__x__list_sent</code> is not. A tool named as one reading word (such as get, list, search or read) plus one object word, such as <code>get_post</code>, is not guarded. A longer name is checked against the word list like any other, so <code>check_and_send</code> is guarded. Tools with "draft" in the name are not guarded unless they also say send, publish, post, submit, push, deploy, upload, share or invite, so <code>send_draft</code> is guarded. A draft tool that deletes or pays, such as <code>delete_draft</code>, is not guarded; add an <code>mcp</code> rule if you want it held.</p>
+        </div>
+      </div>
+
+      <div class="after">
+        <p class="small">Text that only mentions a command, such as <code>echo "git push"</code> or <code>grep push notes.txt</code>, is not guarded. When Ask First cannot parse a command, for example an unbalanced quote, it guards it if a rule appears anywhere in the text. If Ask First hits an internal error, cannot read the hook input, or takes more than 4 seconds to check a call, it blocks that call and says so.</p>
+        <p class="small">It also blocks, with no code, the plain ways of changing itself: a file edit inside its state folder or the plugin's own folder, in any letter case; a shell command line that names those folders and also runs anything other than a reading command such as <code>cat</code>, <code>ls</code> or <code>grep</code>, or redirects output into them; deleting or moving a folder above them, or copying, moving or unpacking into one when what lands there would replace them; running the plugin's own scripts, except the status command; and a waiting code inside any tool call, including a message to another agent or session or a scheduled prompt, in the plain form. Reading those folders as a command of its own is not blocked. You change Ask First by hand, and you can add, allow or switch off rules in <code>~/.claude/ask-first/rules.json</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="differs" aria-labelledby="differs-h">
+    <div class="wrap split">
+      <header>
+        <h2 id="differs-h">How it differs from the built in permission prompt</h2>
+        <p class="intro">It does not replace that prompt. After your yes, the normal permission rules still apply.</p>
+      </header>
+      <ul class="diffs">
+        <li>
+          <h3>The yes is tied to the exact call</h3>
+          <p>The command and folder for shell commands, every input field for MCP tools. Change anything and the yes no longer matches.</p>
+        </li>
+        <li>
+          <h3>You type it, with a code</h3>
+          <p>Only a message that is exactly <code>yes, code ABCDEF</code> approves. A stray "yes" or "sure", a question, or a second sentence in the same message approves nothing. A prompt Claude Code sends by itself, such as a scheduled wake up or a system event, cannot approve. A prompt sent through the SDK or <code>claude -p</code> counts as typed.</p>
+        </li>
+        <li>
+          <h3>Each yes is used once</h3>
+          <p>It also runs out after a set time, 60 minutes unless you change it.</p>
+        </li>
+        <li>
+          <h3>Everything is written down</h3>
+          <p>Every ask, approval, refusal, use and expiry goes to <code>~/.claude/ask-first/ledger.jsonl</code>, with obvious secrets such as tokens in URLs masked. Your reply is not stored beyond the yes and the code. A waiting or approved action, including the text of a message about to be sent, is stored in the state folder until it is used or runs out; after use only its code, tool name, rule, fingerprint and times are kept.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="tested" aria-labelledby="tested-h">
+    <div class="wrap">
+      <h2 id="tested-h">What was tested, what was not</h2>
+      <p class="intro">On macOS, with Claude Code 2.1.331.</p>
+      <div class="ledger">
+        <div class="col">
+          <h3><span class="dot yes" aria-hidden="true"></span>Passed</h3>
+          <ul>
+            <li>9 Dec 2026, on 0.1.0 and again on 0.2.0 with the same result: one live headless Claude Code session (model Haiku, plugin loaded with <code>--plugin-dir</code>, Bash on the allow list, default permission mode) against a throwaway git repository with a local remote. The push was held, a wrong code was refused, and the push ran exactly once after the right code. So the block holds when Bash is on your allow list.</li>
+            <li>9 Dec 2026, on 0.2.0: 88 unit tests that feed hook JSON to the real script, passing on Python 3.15 and 3.9: every default rule, shell blocks, redirections, continued lines and heredocs, PowerShell forms, MCP names, Monitor, PowerShell and MCP shell tools, ask then yes then used once then asked again, changed input, expiry, the exact reply shape, prompt sources, wrong code, self protection, forged approval files, masked secrets, file modes, internal errors and broken input.</li>
+            <li>9 Dec 2026, on 0.2.0: <code>claude plugin validate --strict</code> on the plugin folder, and an install and uninstall from a local copy of the repository in a throwaway home folder. The installed hook script held a <code>git push</code> fed to it by hand.</li>
+            <li>28 Nov 2026, on an earlier version: a scripted end to end run against a real git repository with a local remote. The push was blocked, a wrong code was refused, the right code let the push run once, and the next identical push was asked again.</li>
+          </ul>
+        </div>
+        <div class="col not">
+          <h3><span class="dot no" aria-hidden="true"></span>Not shown yet</h3>
+          <ul>
+            <li>An interactive session, other models, and an MCP tool in a live session.</li>
+            <li>Linux and Windows are untested in a real session, and PowerShell support is partial.</li>
+            <li>Bypass permissions mode is untested.</li>
+            <li>Install from GitHub through the marketplace commands.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="limits" aria-labelledby="limits-h">
+    <div class="wrap split">
+      <header>
+        <h2 id="limits-h">What it does not do</h2>
+        <p class="intro">It catches plain mistakes. It is not a security boundary.</p>
+      </header>
+      <ul class="diffs">
+        <li><p>It catches an agent that makes mistakes or follows a bad instruction, in the obvious ways. It is not a security boundary against a process that deliberately hides what it runs, such as a script file that pushes, a git alias or a command built at run time.</p></li>
+        <li><p>The block on passing a code along catches the plain form only; a code split up or built at run time is not caught.</p></li>
+        <li><p>A prompt sent through the SDK or <code>claude -p</code> counts as typed by you. Anything that can run <code>claude -p</code> as you, or a session that can message this one, may reach the hook as if you typed it.</p></li>
+        <li><p>It does not protect Claude Code's own settings files, so an agent that edits them could switch the plugin off.</p></li>
+        <li><p>A waiting or approved action, including the text of a message about to be sent, is stored in full in the state folder until it is used or runs out. Once used, only its code, tool name, rule, fingerprint and times are kept; an expired one is deleted. The ledger keeps up to 200 characters of each guarded command, with obvious secrets masked. State files are readable by your user only, where the OS allows.</p></li>
+        <li><p>It guards only what the rules name. Anything else goes through the normal permission flow.</p></li>
+        <li><p>It does not replace Claude Code's own permission prompt. After your yes, the normal permission rules still apply.</p></li>
+        <li><p>State lives in <code>~/.claude/ask-first/</code> (or <code>$ASK_FIRST_HOME</code>). An agent with other tools that can write files outside the rules could still change it.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="guide" aria-labelledby="guide-h">
+    <div class="wrap"><div class="guide">
+      <h2 id="guide-h">A longer guide is coming</h2>
+      <p>A guide to running a small team of agents that each do one job is being written. There is nothing to buy. To hear when it is out, watch releases on the GitHub repository.</p>
+      <a class="btn btn-line" data-repo-link href="https://github.com/danielczirjak/ask-first">Watch the repository on GitHub</a>
+    </div></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>An independent project. Not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic.</p>
+    <p>Released under the MIT licence.</p>
+    <div class="foot-links">
+      <a href="https://github.com/danielczirjak">Made by Daniel Czirjak</a>
+      <a data-repo-link href="https://github.com/danielczirjak/ask-first">Repository on GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* Config: the GitHub path of the repository. */
+const REPO = "danielczirjak/ask-first";
+
+(function(){
+  var root = document.documentElement;
+  root.classList.add("js");
+
+  /* Repository path, everywhere it appears */
+  document.querySelectorAll("[data-repo]").forEach(function(el){ el.textContent = REPO; });
+  document.querySelectorAll("[data-repo-link]").forEach(function(el){ el.href = "https://github.com/" + REPO; });
+
+  /* Copy button */
+  document.querySelectorAll(".copy").forEach(function(btn){
+    if (!navigator.clipboard) return;
+    btn.hidden = false;
+    btn.addEventListener("click", function(){
+      var pre = document.getElementById(btn.getAttribute("data-copy"));
+      var text = pre.textContent.split("\n").map(function(l){ return l.replace(/^\$ /, ""); }).join("\n");
+      navigator.clipboard.writeText(text).then(function(){
+        btn.textContent = "Copied";
+        setTimeout(function(){ btn.textContent = "Copy"; }, 1800);
+      }, function(){
+        btn.textContent = "Select and copy";
+      });
+    });
+  });
+
+  /* Demo: reveal steps in order. Opacity only, so nothing moves. */
+  var demo = document.getElementById("demo");
+  var steps = Array.prototype.slice.call(demo.querySelectorAll(".step"));
+  var typed = demo.querySelector(".typed");
+  var caret = demo.querySelector(".caret");
+  var replay = demo.querySelector(".replay");
+  var full = typed.getAttribute("data-type");
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var timers = [];
+
+  function clear(){ timers.forEach(clearTimeout); timers = []; }
+  function at(ms, fn){ timers.push(setTimeout(fn, ms)); }
+  function showAll(){
+    clear();
+    steps.forEach(function(s){ s.classList.add("on"); });
+    typed.textContent = full;
+    caret.classList.remove("blink");
+  }
+  function play(){
+    clear();
+    steps.forEach(function(s){ s.classList.remove("on"); });
+    typed.textContent = " ";
+    caret.classList.remove("blink");
+    at(300, function(){ steps[0].classList.add("on"); });
+    at(1300, function(){ steps[1].classList.add("on"); });
+    at(3600, function(){
+      steps[2].classList.add("on");
+      caret.classList.add("blink");
+      typed.textContent = "";
+      for (var i = 1; i <= full.length; i++) {
+        (function(n){ at(3900 + n * 70, function(){ typed.textContent = full.slice(0, n); }); })(i);
+      }
+    });
+    var t = 3900 + full.length * 70 + 700;
+    at(t, function(){ caret.classList.remove("blink"); steps[3].classList.add("on"); });
+    at(t + 1400, function(){ steps[4].classList.add("on"); });
+  }
+
+  if (reduce.matches) { showAll(); }
+  else {
+    replay.hidden = false;
+    replay.addEventListener("click", play);
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function(entries){
+        if (entries[0].isIntersecting) { play(); io.disconnect(); }
+      }, {threshold: .35});
+      io.observe(demo);
+    } else { play(); }
+  }
+  reduce.addEventListener && reduce.addEventListener("change", function(e){
+    if (e.matches) { showAll(); replay.hidden = true; }
+  });
+
+})();
+</script>
+</body>
+</html>
