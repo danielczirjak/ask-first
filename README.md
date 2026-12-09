@@ -40,11 +40,13 @@ It needs `python3` on your PATH. If `python3` is missing or the hook cannot star
 
 Type `yes, code ABCDEF` as the whole message, with the code you were shown. Letter case, a comma or full stop after yes, a colon after code and a full stop at the end do not matter. Anything else in the message approves nothing: a question ("should I type yes, code ABCDEF?"), a second sentence ("yes, code ABCDEF. Actually cancel that."), or a no. When such a message names a waiting code, Ask First tells the agent why nothing was approved.
 
-Only a prompt that comes from you counts. A prompt Claude Code sends by itself (a scheduled or loop wake up, a system or poll event, or any source Ask First does not know) cannot approve. A prompt sent through the SDK or `claude -p` counts as typed.
+Only a prompt that Claude Code reports as typed by a user counts. A prompt Claude Code sends by itself (a scheduled or loop wake up, a system or poll event, or any source Ask First does not know) cannot approve. A prompt sent through the SDK or `claude -p` counts as typed.
 
 ## What is guarded by default
 
-Shell commands, also when they are split over lines with a trailing backslash, when they sit inside `&&`, `;`, `|`, `$(...)`, backticks, `<(...)`, `sh -c '...'`, `eval`, `find -exec` or `xargs`, inside `if`, `for`, `while`, `until` or `{ ... }` blocks, after `!` or a redirection such as `>log`, `>|log` or `2>/dev/null`, or after `sudo`, `env`, `VAR=value`, `command`, `nohup`, `timeout` or `npx`. The text of a heredoc (the lines after `<<EOF`) is not read as commands, so a commit message that mentions `git push` is not asked, but `$(...)` inside an unquoted heredoc is. Comments are ignored too. A heredoc whose end line never comes is read as commands:
+Shell commands are caught also when they are split over lines with a trailing backslash, when they sit inside `&&`, `;`, `|`, `$(...)`, backticks, `<(...)`, `sh -c '...'`, `eval`, `find -exec` or `xargs`, inside `if`, `for`, `while`, `until` or `{ ... }` blocks, after `!` or a redirection such as `>log`, `>|log` or `2>/dev/null`, or after `sudo`, `env`, `VAR=value`, `command`, `nohup`, `timeout` or `npx`. The text of a heredoc (the lines after `<<EOF`) is not read as commands, so a commit message that mentions `git push` is not asked, but `$(...)` inside an unquoted heredoc is. Comments are ignored too. A heredoc whose end line never comes is read as commands.
+
+The guarded commands:
 
 - `git push`, also with git options such as `git -C dir push`
 - `gh pr merge`, `gh release create`, `gh repo delete`
@@ -60,11 +62,11 @@ These rules apply to the Bash tool, the Monitor and PowerShell tools, and MCP to
 
 PowerShell support is partial. Ask First reads PowerShell commands with the same parser, and also sees `cmd /c`, `pwsh -c`, `powershell -Command` and `-EncodedCommand`, `iex` and `Invoke-Expression`. It adds three rules for Windows: `Remove-Item -Recurse` (and its short forms), `rd /s` and `Send-MailMessage`. Other PowerShell forms, such as script blocks held in variables or aliases you define, are not seen.
 
-MCP tools whose tool name holds one of these words as a whole word: send, reply, forward, post, publish, tweet, push, deploy, upload, comment, invite, share, pay, payment, payout, invoice, transfer, purchase, buy, book, charge, refund, checkout, confirm, finalize, delete, trash, remove, archive, drop, cancel, submit, respond, merge, execute. So `mcp__gmail__send_message` is guarded and `mcp__x__list_sent` is not. A tool named as one reading word (get, list, search, read, fetch, find, view, show, count, describe, check) plus one object word, such as `get_post`, is not guarded. A longer name is checked against the word list above like any other, so `check_and_send` and `get_and_delete` are guarded and `get_file_metadata` is not. Tools with "draft" in the name are not guarded, unless they also say send, publish, post, submit, push, deploy, upload, share or invite (so `send_draft` is guarded).
+MCP tools whose tool name holds one of these words as a whole word: send, reply, forward, post, publish, tweet, push, deploy, upload, comment, invite, share, pay, payment, payout, invoice, transfer, purchase, buy, book, charge, refund, checkout, confirm, finalize, delete, trash, remove, archive, drop, cancel, submit, respond, merge, execute. So `mcp__gmail__send_message` is guarded and `mcp__x__list_sent` is not. A tool named as one reading word (get, list, search, read, fetch, find, view, show, count, describe, check) plus one object word, such as `get_post`, is not guarded. A longer name is checked against the word list above like any other, so `check_and_send` and `get_and_delete` are guarded and `get_file_metadata` is not. Tools with "draft" in the name are not guarded, unless they also say send, publish, post, submit, push, deploy, upload, share or invite (so `send_draft` is guarded). A draft tool that deletes or pays, such as `delete_draft`, is not guarded; add an `mcp` rule if you want it held.
 
 Text that only mentions a command, such as `echo "git push"` or `grep push notes.txt`, is not guarded. When Ask First cannot parse a command (for example an unbalanced quote), it guards it if a rule appears anywhere in the text. If Ask First hits an internal error while checking a shell, file or MCP call, cannot read the hook input, or takes more than 4 seconds to check a call (the hook has 10), it blocks that call and says so.
 
-Ask First also blocks, with no code, changes to itself. You change Ask First by hand. What is blocked:
+Ask First also blocks, with no code, the plain ways of changing itself. You change Ask First by hand. What is blocked:
 
 - A file edit (Write, Edit, MultiEdit, NotebookEdit) inside its state folder or the plugin's own folder, in any letter case.
 - A shell command line that names one of those folders and also runs anything other than a reading command (`cat`, `ls`, `grep`, `head`, `tail`, `find` without `-delete` or `-exec`, `cp` out of the folder, and the like), or that redirects output into them. Ask First follows `cd`, `pushd` and `popd`, folds spellings such as `//`, `/./` and `x/../`, and reads wildcards the way the shell does. A command run with its working folder inside them counts as naming them.
@@ -139,7 +141,7 @@ claude plugin uninstall ask-first@ask-first
 claude plugin marketplace remove ask-first
 ```
 
-Then delete `~/.claude/ask-first/` by hand. It holds your rules, the ledger, any waiting or approved actions, and `used/`, the record of used approvals. In a test with Claude Code 2.1.331, uninstall left a copy of the plugin in `~/.claude/plugins/cache/ask-first/`, marked as orphaned; you can delete that folder by hand too.
+Then delete `~/.claude/ask-first/` (or your `$ASK_FIRST_HOME` folder) by hand. It holds your rules, the ledger, any waiting or approved actions, and `used/`, the record of used approvals. In a test with Claude Code 2.1.331, uninstall left a copy of the plugin in `~/.claude/plugins/cache/ask-first/`, marked as orphaned; you can delete that folder by hand too.
 
 An independent project. Not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic.
 
