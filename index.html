@@ -391,6 +391,7 @@ To approve, the owner types only this, as the whole message: yes, code EKLTPK</p
             <li>9 Dec 2026, on 0.1.0 and again on 0.2.0 with the same result: one live headless Claude Code session (model Haiku, plugin loaded with <code>--plugin-dir</code>, Bash on the allow list, default permission mode) against a throwaway git repository with a local remote. The push was held, a wrong code was refused, and the push ran exactly once after the right code. So the block holds when Bash is on your allow list.</li>
             <li>9 Dec 2026, on 0.2.0: 88 unit tests that feed hook JSON to the real script, passing on Python 3.15 and 3.9: every default rule, shell blocks, redirections, continued lines and heredocs, PowerShell forms, MCP names, Monitor, PowerShell and MCP shell tools, ask then yes then used once then asked again, changed input, expiry, the exact reply shape, prompt sources, wrong code, self protection, forged approval files, masked secrets, file modes, internal errors and broken input.</li>
             <li>9 Dec 2026, on 0.2.0: <code>claude plugin validate --strict</code> on the plugin folder, and an install and uninstall from a local copy of the repository in a throwaway home folder. The installed hook script held a <code>git push</code> fed to it by hand.</li>
+            <li>9 Dec 2026, on 0.2.0: install from GitHub with the two marketplace commands, in a throwaway home folder. Version 0.2.0 installed, its hook held a <code>git push</code>, and both uninstall commands worked.</li>
             <li>28 Nov 2026, on an earlier version: a scripted end to end run against a real git repository with a local remote. The push was blocked, a wrong code was refused, the right code let the push run once, and the next identical push was asked again.</li>
           </ul>
         </div>
@@ -400,7 +401,6 @@ To approve, the owner types only this, as the whole message: yes, code EKLTPK</p
             <li>An interactive session, other models, and an MCP tool in a live session.</li>
             <li>Linux and Windows are untested in a real session, and PowerShell support is partial.</li>
             <li>Bypass permissions mode is untested.</li>
-            <li>Install from GitHub through the marketplace commands.</li>
           </ul>
         </div>
       </div>
