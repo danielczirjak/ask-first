@@ -1,0 +1,10 @@
+{
+  "name": "ask-first",
+  "version": "0.2.0",
+  "description": "Holds a named list of risky commands and tools (pushes, publishes, deploys, sends, payments, recursive deletes) until you type yes with a short code for that exact action. Catches plain mistakes; not a security boundary.",
+  "author": {"name": "Daniel Czirjak"},
+  "homepage": "https://github.com/danielczirjak/ask-first",
+  "repository": "https://github.com/danielczirjak/ask-first",
+  "license": "MIT",
+  "keywords": ["approval", "safety", "hooks", "git-push", "confirm"]
+}

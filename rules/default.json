@@ -1,0 +1,34 @@
+{
+  "valid_minutes": 60,
+  "bash": [
+    {"name": "git-push", "pattern": "^git push\\b"},
+    {"name": "gh-pr-merge", "pattern": "^gh pr merge\\b"},
+    {"name": "gh-release-create", "pattern": "^gh release create\\b"},
+    {"name": "gh-repo-delete", "pattern": "^gh repo delete\\b"},
+    {"name": "package-publish", "pattern": "^(npm|pnpm|yarn|bun)\\b.*\\bpublish\\b"},
+    {"name": "twine-upload", "pattern": "^(python[0-9.]* -m )?twine upload\\b"},
+    {"name": "cargo-publish", "pattern": "^cargo publish\\b"},
+    {"name": "docker-push", "pattern": "^docker\\b.*( push\\b| --push\\b)"},
+    {"name": "wrangler-deploy", "pattern": "^wrangler (deploy|publish|pages deploy|pages publish)\\b"},
+    {"name": "vercel-prod", "pattern": "^vercel\\b.* --prod(\\b|=)"},
+    {"name": "netlify-prod", "pattern": "^netlify deploy\\b.* --prod\\b"},
+    {"name": "terraform-apply-destroy", "pattern": "^terraform\\b.* (apply|destroy)\\b"},
+    {"name": "kubectl-delete", "pattern": "^kubectl\\b.* delete\\b"},
+    {"name": "rm-recursive", "pattern": "^rm (.* )?(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)( |$)"},
+    {"name": "git-clean-force", "pattern": "^git clean (.* )?(-[a-zA-Z]*f[a-zA-Z]*|--force)( |$)"},
+    {"name": "git-reset-hard", "pattern": "^git reset (.* )?--hard\\b"},
+    {"name": "sendmail", "pattern": "^sendmail\\b"},
+    {"name": "mail-send", "pattern": "^(mail|mailx) (.* )?-s\\b"},
+    {"name": "osascript-send", "pattern": "(?i)^osascript\\b.*send"},
+    {"name": "powershell-remove-recurse", "pattern": "(?i)^(remove-item|ri|del|erase|rd|rmdir)\\b.*\\s-r(e(c(u(r(s(e)?)?)?)?)?)?(:\\S*)?(\\s|$)"},
+    {"name": "cmd-remove-tree", "pattern": "(?i)^(rd|rmdir)\\b.*\\s/s(\\s|$)"},
+    {"name": "powershell-send-mail", "pattern": "(?i)^send-mailmessage\\b"}
+  ],
+  "mcp": [
+    {"name": "mcp-outward-action", "pattern": "(^|_)(send|reply|forward|post|publish|tweet|push|deploy|upload|comment|invite|share|pay|payments?|payouts?|invoices?|transfer|purchase|buy|book|charge|refund|checkout|confirm|finalize|delete|trash|remove|archive|drop|cancel|submit|respond|merge|execute)(_|$)"}
+  ],
+  "allow": [
+    {"name": "mcp-read-only", "for": "mcp", "pattern": "^(get|list|search|read|fetch|find|view|show|count|describe|check)_[a-z0-9]+$"},
+    {"name": "mcp-drafts", "for": "mcp", "pattern": "^(?!(.*_)?(send|publish|post|submit|push|deploy|upload|share|invite)(_|$)).*draft"}
+  ]
+}

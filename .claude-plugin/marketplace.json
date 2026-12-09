@@ -1,0 +1,12 @@
+{
+  "name": "ask-first",
+  "owner": {"name": "Daniel Czirjak"},
+  "description": "Ask First: one typed yes, with a code, for one exact action.",
+  "plugins": [
+    {
+      "name": "ask-first",
+      "source": "./",
+      "description": "One typed yes, with a code, for one exact action."
+    }
+  ]
+}
